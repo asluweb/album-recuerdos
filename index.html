@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Álbum de Recuerdos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;700&family=League+Spartan:wght@400;700;900&family=Quicksand:wght@400;600;700&family=Montserrat:wght@300;400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --text-main: #6b5b60;
+            --text-title: #ff6b81;
+            --tab1: #ffb3ba;
+            --tab2: #ffdfba;
+            --tab3: #ffffba;
+            --tab4: #baffc9;
+        }
+
+        body {
+            /* Fondo suave Rosa a Blanco */
+            background: linear-gradient(to bottom, #ffe4e1 0%, #ffffff 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 24px;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Quicksand', sans-serif;
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* Canvas de partículas */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;          /* Detrás de todo el contenido */
+            pointer-events: none;
+        }
+
+        .sky-star {
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.9);
+            animation: fadeTwinkle infinite ease-in-out;
+        }
+
+        @keyframes fadeTwinkle {
+            0% { opacity: 0; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.3); }
+            100% { opacity: 0; transform: scale(0.5); }
+        }
+
+        /* Contenedor del título */
+        .header-container {
+            text-align: center;
+            position: relative;
+            z-index: 10;
+            pointer-events: none;
+            padding: 40px 0;
+        }
+
+        /* Header romántico y legible */
+        .album-title {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 700;
+            font-size: 5.5rem;
+            color: #ff4d6d;
+            text-align: center;
+            margin: 0;
+            letter-spacing: 2px;
+            text-shadow:
+                0 0 15px rgba(255, 255, 255, 1),
+                0 0 5px  rgba(255, 255, 255, 0.8),
+                2px 2px 4px rgba(0, 0, 0, 0.1);
+            opacity: 0;
+            animation: simpleFade 2s forwards;
+        }
+
+        @keyframes simpleFade {
+            to { opacity: 1; }
+        }
+
+        /* Portada — foto + nombres */
+        .cover-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            height: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .cover-photo-container {
+            width: 170px;
+            height: 170px;
+            padding: 8px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+        }
+
+        .cover-photo {
+            width: 100%;
+            height: 100%;
+            background-color: #f8e8ec;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #ff4d6d;
+        }
+
+        .cover-photo span {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 11px;
+            color: #c9788a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        .cover-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .names-only {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 700;
+            font-size: 3rem;
+            color: #ff4d6d;
+            line-height: 1.1;
+            text-align: center;
+            margin: 0;
+            text-shadow: 0 4px 10px rgba(255, 255, 255, 0.6);
+        }
+
+        /* Contenedor principal con perspectiva 3D */
+        .book-wrapper {
+            position: relative;
+            display: flex;
+            perspective: 2500px;
+            z-index: 10;
+        }
+
+        /* El Libro */
+        .book-container {
+            position: relative;
+            width: 850px;
+            height: 550px;
+            background: transparent;
+            border-radius: 30px;
+            z-index: 10;
+            /* Desplazado a la izquierda para centrar la mitad derecha (portada) */
+            transform: translateX(-212.5px);
+            transition: transform 1.5s cubic-bezier(0.645, 0.045, 0.355, 1);
+            transform-style: preserve-3d;
+        }
+
+        .book-container.open {
+            /* Al abrirse, el libro completo se centra */
+            transform: translateX(0);
+        }
+
+        /* Sombra proyectada dinámica más profunda para efecto de flote */
+        .shadow-box {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1), 0 60px 100px -20px rgba(0,0,0,0.3), 0 30px 60px -30px rgba(255, 107, 129, 0.5);
+            transition: width 1.5s cubic-bezier(0.645, 0.045, 0.355, 1);
+            z-index: -1;
+            background: transparent;
+            pointer-events: none;
+        }
+
+        .book-container.open .shadow-box {
+            width: 100%;
+        }
+
+        /* Lomo del libro */
+        .book-spine {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 60px;
+            transform: translateX(-50%);
+            background: linear-gradient(to right, 
+                transparent 0%, 
+                rgba(0,0,0,0.02) 20%, 
+                rgba(0,0,0,0.06) 50%, 
+                rgba(0,0,0,0.02) 80%, 
+                transparent 100%);
+            z-index: 20;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s 1s; /* Aparece mientras se abre */
+        }
+
+        .book-container.open .book-spine {
+            opacity: 1;
+        }
+
+        /* Portada Interactiva */
+        .cover {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transition: transform 1.5s ease-in-out, opacity 0s 1.5s, visibility 0s 1.5s;
+            transform-style: preserve-3d;
+            z-index: 100;
+            cursor: pointer;
+        }
+
+        .book-container.open .cover {
+            transform: rotateY(-180deg);
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .cover-front, .cover-back {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+        }
+
+        .cover-front {
+            background: linear-gradient(135deg, #ffb6c1 0%, #ff8fa3 100%);
+            border-radius: 0 30px 30px 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transform: rotateY(0deg);
+        }
+
+        .cover-front::before {
+            content: '';
+            position: absolute;
+            top: 15px; left: 15px; right: 15px; bottom: 15px;
+            border: 2px dashed rgba(255, 255, 255, 0.6);
+            border-radius: 0 20px 20px 0;
+            pointer-events: none;
+        }
+
+        .cover-title {
+            font-family: 'Dancing Script', cursive;
+            font-size: 64px;
+            color: #ffffff;
+            text-align: center;
+            text-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+            z-index: 2;
+            margin: 0;
+            padding: 0 20px;
+            line-height: 1.1;
+        }
+
+        .cover-subtitle {
+            font-family: 'Quicksand', sans-serif;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 16px;
+            margin-top: 25px;
+            letter-spacing: 2px;
+            z-index: 2;
+            text-transform: uppercase;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .cover-back {
+            background: #ffffff;
+            transform: rotateY(180deg);
+            border-radius: 30px 0 0 30px;
+        }
+
+        /* Páginas interiores */
+        .spread {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.6s ease;
+            z-index: 1;
+        }
+
+        .spread.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            z-index: 5;
+        }
+
+        /* Sombra interior proyectada por la portada sobre la página derecha */
+        .spread::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%; right: 0; bottom: 0;
+            background: linear-gradient(to right, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.05) 50%, transparent 100%);
+            border-radius: 0 30px 30px 0;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 1.5s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        .book-container.open .spread::after {
+            opacity: 0; /* La sombra se desvanece a medida que se abre la portada */
+        }
+
+        .page {
+            width: 50%;
+            height: 100%;
+            padding: 60px 50px;
+            box-sizing: border-box;
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        .left-page {
+            border-right: 1px solid rgba(0,0,0,0.06);
+            background-image: linear-gradient(to right, rgba(0,0,0,0.03) 0%, transparent 8%, transparent 92%, rgba(0,0,0,0.04) 100%);
+            border-radius: 30px 0 0 30px;
+            
+            /* Oculto inicialmente hasta que la portada se abre */
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .book-container.open .left-page {
+            opacity: 1;
+            visibility: visible;
+            /* Aparece de golpe justo antes de que la portada desaparezca para un reemplazo sin cortes */
+            transition: opacity 0s 1.4s, visibility 0s 1.4s; 
+        }
+
+        /* Animación mágica para revelar el contenido de la página izquierda */
+        .left-page > * {
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+
+        .book-container.open .left-page > * {
+            opacity: 1;
+            transition: opacity 0.6s 1.5s;
+        }
+
+        .right-page {
+            background-image: linear-gradient(to left, rgba(0,0,0,0.03) 0%, transparent 8%, transparent 92%, rgba(0,0,0,0.04) 100%);
+            border-radius: 0 30px 30px 0;
+        }
+
+        /* Pestañas Laterales */
+        .tabs {
+            position: absolute;
+            right: -70px;
+            top: 60px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 1;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .tabs.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .tab {
+            width: 65px;
+            height: 45px;
+            border-radius: 0 20px 20px 0;
+            cursor: pointer;
+            box-shadow: 4px 4px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            padding-left: 20px;
+            font-weight: 700;
+            color: rgba(0,0,0,0.4);
+            font-size: 18px;
+            transform: translateX(0);
+        }
+
+        .tab:hover { transform: translateX(8px); }
+
+        .tab.active {
+            transform: translateX(15px);
+            width: 75px;
+            color: rgba(0,0,0,0.7);
+            box-shadow: 4px 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .tab-1 { background-color: var(--tab1); }
+        .tab-2 { background-color: var(--tab2); }
+        .tab-3 { background-color: var(--tab3); }
+        .tab-4 { background-color: var(--tab4); }
+
+        /* Tipografía */
+        h1, h2 {
+            font-family: 'Dancing Script', cursive;
+            color: var(--text-title);
+            margin-top: 0;
+        }
+
+        h1 { font-size: 52px; text-align: center; margin-bottom: 20px;}
+        h2 { font-size: 42px; margin-bottom: 15px;}
+
+        p {
+            line-height: 1.8;
+            font-size: 16px;
+            text-align: justify;
+            color: var(--text-main);
+        }
+
+        .handwritten {
+            font-family: 'Dancing Script', cursive;
+            font-size: 26px;
+            color: #4a4a4a;
+        }
+
+        /* Polaroids */
+        .polaroid {
+            background: white;
+            padding: 15px 15px 45px 15px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+            width: 240px;
+            margin: 0 auto;
+            position: relative;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+            cursor: pointer;
+        }
+
+        .polaroid:hover {
+            transform: scale(1.05) rotate(0deg) !important;
+            z-index: 10;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+        }
+
+        .polaroid.rotate-left { transform: rotate(-5deg); }
+        .polaroid.rotate-right { transform: rotate(4deg); }
+
+        .photo-placeholder {
+            height: 200px;
+            width: 100%;
+            background-color: #f1f2f6;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0,0,0,0.02) 10px, rgba(0,0,0,0.02) 20px);
+            border-radius: 2px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #a4b0be;
+            font-size: 14px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+        }
+
+        .polaroid .note {
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            text-align: center;
+        }
+
+        /* ----- Decoraciones CSS Puro ----- */
+        
+        /* Estrellas brillantes */
+        .star {
+            position: absolute;
+            background: #ffd700;
+            width: 22px;
+            height: 22px;
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+            animation: twinkle 3s infinite ease-in-out;
+        }
+
+        .star.delay-1 { animation-delay: 0.8s; }
+        .star.delay-2 { animation-delay: 1.5s; }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(0.8) rotate(0deg); }
+            50% { opacity: 1; transform: scale(1.2) rotate(15deg); filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.8)); }
+        }
+
+        /* Corazones con latido y balanceo (sway) */
+        .heart {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #ff6b81;
+            animation: heartSway 3.5s infinite ease-in-out;
+        }
+
+        .heart::before, .heart::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #ff6b81;
+            border-radius: 50%;
+        }
+
+        .heart::before { top: -8px; left: 0; }
+        .heart::after { top: 0; left: 8px; }
+
+        @keyframes heartSway {
+            0%, 100% { transform: rotate(-55deg) scale(1); }
+            50% { transform: rotate(-35deg) scale(1.15); }
+        }
+
+        /* Lazos (Bows) con balanceo (sway) */
+        .bow {
+            width: 16px;
+            height: 16px;
+            background: #ffa8b6;
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.1);
+            animation: sway 4s infinite ease-in-out;
+        }
+
+        .bow::before {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-top: 14px solid transparent;
+            border-bottom: 14px solid transparent;
+            border-left: 22px solid #ffa8b6;
+            right: 12px;
+            top: -6px;
+            border-radius: 4px;
+        }
+
+        .bow::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-top: 14px solid transparent;
+            border-bottom: 14px solid transparent;
+            border-right: 22px solid #ffa8b6;
+            left: 12px;
+            top: -6px;
+            border-radius: 4px;
+        }
+
+        @keyframes sway {
+            0%, 100% { transform: rotate(-8deg) scale(1); }
+            50% { transform: rotate(8deg) scale(1.05); }
+        }
+
+        /* Brillos (Sparkles) */
+        .sparkle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            animation: blink 2s infinite;
+            box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.9);
+        }
+
+        .sparkle::before, .sparkle::after {
+            content: '';
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .sparkle::before { width: 14px; height: 2px; top: 1px; left: -5px; }
+        .sparkle::after { width: 2px; height: 14px; top: -5px; left: 1px; }
+
+        @keyframes blink {
+            0%, 100% { transform: scale(0.5); opacity: 0.5; }
+            50% { transform: scale(1.3); opacity: 1; }
+        }
+
+        /* Utilidad de layout */
+        .flex-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        /* Placeholder ícono cámara para fotos vacías */
+        .photo-placeholder {
+            position: relative;
+        }
+        .img-placeholder-icon {
+            font-size: 32px;
+            opacity: 0.45;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        /* ── Contenedores de imagen editables ───────────────────────────────── */
+        [data-column="imagen_url"] {
+            cursor: pointer;
+            position: relative;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: #f8e8ec;
+            transition: box-shadow 0.2s ease;
+        }
+        [data-column="imagen_url"]:hover {
+            box-shadow: 0 0 0 2px rgba(255, 77, 109, 0.5);
+        }
+        [data-column="imagen_url"] img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .img-placeholder {
+            color: #c9788a;
+            font-size: 12px;
+            text-align: center;
+            pointer-events: none;
+        }
+        .img-delete-btn {
+            position: absolute;
+            top: 4px; right: 4px;
+            background: rgba(220, 38, 38, 0.85);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 22px; height: 22px;
+            cursor: pointer;
+            font-size: 12px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        [data-column="imagen_url"]:hover .img-delete-btn {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas de lluvia de estrellas interactivo -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Título personalizado del álbum -->
+    <div class="header-container">
+        <h1 class="album-title">Álbum</h1>
+    </div>
+
+    <div class="book-wrapper">
+        <button id="btn-cerrar" onclick="closeBook()" style="
+            display: none;
+            position: absolute;
+            top: -18px;
+            left: 10px;
+            background: rgba(255,77,109,0.85);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-family: 'Quicksand', sans-serif;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            z-index: 200;
+            box-shadow: 0 4px 12px rgba(255,77,109,0.3);
+            transition: opacity 0.4s ease;
+        ">← Cerrar</button>
+        <!-- Pestañas Laterales (Ocultas inicialmente) -->
+        <div class="tabs" id="tabs"></div>
+
+        <!-- Contenedor del Libro -->
+        <div class="book-container" id="book">
+            <!-- Sombra dinámica que se expande al abrir el libro -->
+            <div class="shadow-box"></div>
+
+            <!-- Portada Interactiva -->
+            <div class="cover" id="cover">
+                <div class="cover-front">
+                    <div class="cover-content">
+                        <!-- Marco circular para foto de portada -->
+                        <div class="cover-photo-container">
+                            <div class="cover-photo">
+                                <!-- placeholder visible cuando imagen_url es null -->
+                                <span class="img-placeholder-icon">📷</span>
+                                <img
+                                    data-id="0"
+                                    data-column="imagen_url"
+                                    src=""
+                                    alt="Foto de portada"
+                                    style="display:none; width:100%; height:100%; object-fit:cover; border-radius:50%;"
+                                    onerror="this.style.display='none'; this.previousElementSibling.style.display='';"
+                                    onload="if(this.src) { this.style.display=''; this.previousElementSibling.style.display='none'; }"
+                                >
+                            </div>
+                        </div>
+                        <h2 class="names-only"
+                            data-id="0"
+                            data-column="titulo"
+                            contenteditable="true"
+                            spellcheck="false">Sofi y Jordi</h2>
+                    </div>
+                </div>
+                <div class="cover-back"></div>
+            </div>
+
+            <div class="book-spine"></div>
+
+            <div id="spreads-container"></div>
+        </div>
+    </div>
+
+    <script>
+        // Lógica de Portada
+        function openBook() {
+            const book = document.getElementById('book');
+            if (!book.classList.contains('open')) {
+                book.classList.add('open');
+                document.getElementById('btn-cerrar').style.display = 'block';
+                
+                // Mostrar pestañas justo cuando la portada termina de abrirse
+                setTimeout(() => {
+                    document.getElementById('tabs').classList.add('visible');
+                }, 1500);
+            }
+        }
+
+        function closeBook() {
+            const book = document.getElementById('book');
+            const btn  = document.getElementById('btn-cerrar');
+            book.classList.remove('open');
+            btn.style.display = 'none';
+            document.getElementById('tabs').classList.remove('visible');
+        }
+
+        // Lógica de Pestañas
+        function changePage(index) {
+            const spreads = document.querySelectorAll('.spread');
+            const tabs = document.querySelectorAll('.tab');
+            
+            spreads.forEach((spread, i) => {
+                if (i === index) {
+                    spread.classList.add('active');
+                } else {
+                    spread.classList.remove('active');
+                }
+            });
+            
+            tabs.forEach((tab, i) => {
+                if (i === index) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+        }
+
+        // ─── Mega Star Rain: Estrellas grandes con blast interactivo ───────
+        (function initParticles() {
+            const canvas = document.getElementById('particles-canvas');
+            const ctx    = canvas.getContext('2d');
+            const mouse  = { x: null, y: null, radius: 150 };  // Radio de blast ampliado
+
+            // Paleta pastel de alta visibilidad sobre fondo rosa/blanco
+            const COLORS = [
+                { r:255, g:182, b:193 },  // rosa claro
+                { r:255, g:255, b:255 },  // blanco brillante
+                { r:255, g:160, b:180 },  // rosa medio
+                { r:230, g:190, b:255 },  // lavanda
+                { r:255, g:220, b:180 },  // melocotón
+                { r:255, g:120, b:160 },  // rosa intenso para contraste
+            ];
+
+            window.addEventListener('mousemove', e => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            });
+            window.addEventListener('mouseleave', () => {
+                mouse.x = null;
+                mouse.y = null;
+            });
+
+            function resize() {
+                canvas.width  = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            // Dibuja una estrella de 5 puntas correcta
+            function drawStar(cx, cy, outerR, innerR, points) {
+                const step = Math.PI / points;
+                ctx.beginPath();
+                for (let i = 0; i < points * 2; i++) {
+                    const r     = i % 2 === 0 ? outerR : innerR;
+                    const angle = i * step - Math.PI / 2;
+                    const x     = cx + Math.cos(angle) * r;
+                    const y     = cy + Math.sin(angle) * r;
+                    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+            }
+
+            class Star {
+                constructor() { this.reset(true); }
+
+                reset(initial) {
+                    this.x       = Math.random() * canvas.width;
+                    this.y       = initial ? Math.random() * canvas.height : -20;
+                    this.size    = Math.random() * 5 + 3;          // 3–8 px (más grandes)
+                    this.speedY  = Math.random() * 1.5 + 0.8;
+                    this.speedX  = (Math.random() - 0.5) * 0.7;
+                    this.opacity = Math.random() * 0.8 + 0.2;
+                    this.glow    = Math.random() * 15 + 10;        // Brillo 10–25
+                    this.col     = COLORS[Math.floor(Math.random() * COLORS.length)];
+                    this.vx      = 0;
+                    this.vy      = 0;
+                    this.rotation = Math.random() * Math.PI * 2;   // Rotación inicial aleatoria
+                    this.rotSpeed = (Math.random() - 0.5) * 0.04;  // Giro lento
+                }
+
+                update() {
+                    // Blast radial del ratón
+                    if (mouse.x !== null) {
+                        const dx   = this.x - mouse.x;
+                        const dy   = this.y - mouse.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist < mouse.radius) {
+                            const force = (mouse.radius - dist) / mouse.radius;
+                            const angle = Math.atan2(dy, dx);
+                            this.vx += Math.cos(angle) * force * 6;  // Impulso explosivo
+                            this.vy += Math.sin(angle) * force * 6;
+                            this.opacity = Math.min(1, this.opacity + 0.4);
+                            this.glow    = Math.min(30, this.glow + 5);
+                        }
+                    }
+
+                    // Fricción
+                    this.vx *= 0.85;
+                    this.vy *= 0.85;
+
+                    this.x        += this.speedX + this.vx;
+                    this.y        += this.speedY + this.vy;
+                    this.rotation += this.rotSpeed;
+
+                    if (this.y > canvas.height + 20) this.reset(false);
+                }
+
+                draw() {
+                    const { r, g, b } = this.col;
+                    ctx.save();
+                    ctx.globalAlpha = this.opacity;
+                    ctx.shadowBlur  = this.glow;
+                    ctx.shadowColor = `rgb(${r},${g},${b})`;
+                    ctx.fillStyle   = `rgba(${r},${g},${b},${this.opacity})`;
+
+                    // Trasladar y rotar para la estrella de 5 puntas
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.rotation);
+                    drawStar(0, 0, this.size * 2.5, this.size, 5);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            // 45 estrellas — menos cantidad, mayor presencia visual
+            const stars = Array.from({ length: 45 }, () => new Star());
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                stars.forEach(s => { s.update(); s.draw(); });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        })();
+
+        document.getElementById('cover').addEventListener('click', function(e) {
+            if (e.target.isContentEditable || e.target.tagName === 'IMG') return;
+            openBook();
+        });
+    </script>
+
+    <!-- 1. Supabase CDN — bloqueante, garantiza window.supabase antes de los módulos -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- 2. conexion.js — textos e imagen_url desde Supabase -->
+    <script src="conexion.js" defer></script>
+    <!-- 3. imagenes.js — subida Cloudinary + eliminación de fotos -->
+    <script src="imagenes.js" defer></script>
+    <script src="paginas.js" defer></script>
+</body>
+</html>
